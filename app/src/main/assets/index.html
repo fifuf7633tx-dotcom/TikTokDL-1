@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>ভিডিও খুঁজুন ও ডাউনলোড করুন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --ink:#14213d; --muted:#5d6b82;
+  --line:#d9dfe8; --accent:#e63462; --accent-ink:#ffffff; --ok:#12805c;
+  --yellow:#ffd024; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0d1526; --surface:#162038; --ink:#eef1f8; --muted:#9aa8c2; --line:#26345a; --accent:#ff5c85; --accent-ink:#1b0710; --ok:#46d1a0;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+  line-height:1.5;padding-bottom:env(safe-area-inset-bottom,0);
+}
+header{background:#14213d;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 22px}
+header h1{margin:0;font-size:1.35rem;font-weight:700}
+header p{margin:4px 0 0;color:#b9c4dc;font-size:.92rem}
+main{max-width:760px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:10px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#14213d;color:#fff}
+@media (prefers-color-scheme: dark){.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}}
+.panelx[hidden]{display:none}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+input[type=text]:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+#status{min-height:1.5em;margin:12px 2px;color:var(--muted);font-size:.95rem}
+#status.err{color:#d6244f}
+#status.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.card:active{transform:scale(.985)}
+.thumb{position:relative;aspect-ratio:9/12;background:#000}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font-size:.8rem;padding:2px 8px;border-radius:99px}
+.meta{padding:10px 12px 4px;flex:1}
+.meta .who{font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta .title{color:var(--muted);font-size:.85rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.stats{display:flex;gap:12px;color:var(--muted);font-size:.78rem;padding:0 12px 10px}
+.more{display:flex;justify-content:center;margin:18px 0}
+.hint{color:var(--muted);font-size:.85rem;margin-top:22px;text-align:center}
+
+/* Download sheet */
+#sheet{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;font-family:system-ui,"Hind Siliguri",sans-serif}
+#sheet[hidden]{display:none}
+.stage{position:relative;flex:1;min-height:120px;background:#000}
+.stage video{width:100%;height:100%;object-fit:contain;display:block}
+#x{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:1.2rem;cursor:pointer}
+.sheetpanel{background:#181818;color:#fff;border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 20px);max-height:62vh;overflow-y:auto}
+.grab{width:96px;height:5px;background:#555;border-radius:9px;margin:0 auto 18px}
+.sheetpanel h2{margin:0 0 8px;font-size:1.25rem;font-weight:700}
+.sheetpanel h3{margin:18px 0 4px;font-size:1rem;font-weight:400;color:#8f8f8f}
+.opt{display:flex;align-items:center;gap:16px;width:100%;background:none;border:0;color:#fff;font:inherit;text-align:left;padding:14px 0;cursor:pointer}
+.opt svg{width:26px;height:26px;flex:none}
+.opt .name{flex:1;font-size:1.05rem}
+.opt .size{color:#8f8f8f;font-size:.95rem}
+.opt .radio{width:28px;height:28px;border-radius:50%;border:2px solid #666;flex:none;display:grid;place-items:center}
+.opt[aria-checked="true"] .radio{background:var(--yellow);border-color:var(--yellow)}
+.opt[aria-checked="true"] .radio::after{content:"";width:6px;height:12px;border:solid #181818;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+#dl{display:block;width:100%;margin-top:16px;border:0;border-radius:99px;background:var(--yellow);color:#181818;font:inherit;font-weight:700;font-size:1.1rem;padding:16px;cursor:pointer}
+#dl:disabled{opacity:.6}
+@media (prefers-reduced-motion: no-preference){
+  .sheetpanel{animation:up .22s ease-out}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>ভিডিও খুঁজুন ও ডাউনলোড করুন</h1>
+  <p>কীওয়ার্ড লিখে সার্চ করুন অথবা লিংক পেস্ট করুন</p>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-search" aria-selected="true">সার্চ</button>
+    <button role="tab" id="tab-link" aria-selected="false">লিংক থেকে</button>
+  </div>
+
+  <section class="panelx" id="p-search">
+    <div class="row">
+      <input type="text" id="q" placeholder="যেমন: funny cats" enterkeyhint="search" autocomplete="off">
+      <button class="btn" id="go">সার্চ</button>
+    </div>
+  </section>
+
+  <section class="panelx" id="p-link" hidden>
+    <div class="row">
+      <input type="text" id="url" placeholder="https://www.tiktok.com/@user/video/..." inputmode="url" autocomplete="off">
+      <button class="btn" id="fetchLink">আনুন</button>
+    </div>
+  </section>
+
+  <div id="status" role="status" aria-live="polite"></div>
+  <div class="grid" id="grid"></div>
+  <div class="more"><button class="btn ghost" id="more" hidden>আরও দেখুন</button></div>
+  <p class="hint">ভিডিওতে ট্যাপ করুন, তারপর ফরম্যাট বেছে ডাউনলোড করুন।<br>শুধু নিজের বা অনুমতিপ্রাপ্ত ভিডিও ডাউনলোড করুন।</p>
+</main>
+
+<div id="sheet" hidden role="dialog" aria-label="Download">
+  <div class="stage">
+    <video id="pv" playsinline loop></video>
+    <button id="x" aria-label="বন্ধ করুন">✕</button>
+  </div>
+  <div class="sheetpanel">
+    <div class="grab"></div>
+    <h2>Download</h2>
+    <div id="opts"></div>
+    <button id="dl">Download</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://www.tikwm.com";
+  var $ = function(id){return document.getElementById(id)};
+  var grid=$("grid"), statusEl=$("status"), moreBtn=$("more"), goBtn=$("go"), linkBtn=$("fetchLink");
+  var state = {q:"", cursor:0, busy:false};
+  var cur = null;   // বর্তমানে খোলা ভিডিও
+  var sel = null;   // বেছে নেওয়া অপশন
+
+  var ICON_MUSIC='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+  var ICON_VIDEO='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>';
+
+  function setStatus(msg, kind){ statusEl.textContent = msg||""; statusEl.className = kind||""; }
+  function abs(u){ if(!u) return ""; return u.charAt(0)==="/" ? API+u : u; }
+  function fmtNum(n){
+    n = Number(n)||0;
+    if(n>=1e7) return (n/1e7).toFixed(1)+" কোটি";
+    if(n>=1e5) return (n/1e5).toFixed(1)+" লাখ";
+    if(n>=1e3) return (n/1e3).toFixed(1)+" হাজার";
+    return String(n);
+  }
+  function fmtDur(s){ s=Number(s)||0; var m=Math.floor(s/60), r=s%60; return m+":"+(r<10?"0":"")+r; }
+  function fmtSize(b){
+    b=Number(b)||0; if(!b) return "";
+    if(b>=1048576) return (b/1048576).toFixed(1)+" MB";
+    return (b/1024).toFixed(1)+" KB";
+  }
+  function esc(t){ var d=document.createElement("div"); d.textContent=t==null?"":t; return d.innerHTML; }
+
+  function showTab(name){
+    var s = name==="search";
+    $("p-search").hidden=!s; $("p-link").hidden=s;
+    $("tab-search").setAttribute("aria-selected", s); $("tab-link").setAttribute("aria-selected", !s);
+    grid.innerHTML=""; moreBtn.hidden=true; setStatus("");
+  }
+  $("tab-search").onclick=function(){showTab("search")};
+  $("tab-link").onclick=function(){showTab("link")};
+
+  async function api(path, params){
+    var res = await fetch(API+path, {
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded; charset=UTF-8"},
+      body:new URLSearchParams(params).toString()
+    });
+    if(!res.ok) throw new Error("সার্ভার এরর ("+res.status+")");
+    var j = await res.json();
+    if(j.code!==0) throw new Error(j.msg || "কিছু পাওয়া যায়নি");
+    return j.data;
+  }
+
+  function card(v){
+    var el = document.createElement("article");
+    el.className="card";
+    var cover = abs(v.cover||v.origin_cover);
+    var author = v.author||{};
+    el.innerHTML =
+      '<div class="thumb"><img loading="lazy" alt="" src="'+esc(cover)+'"><span class="dur">'+fmtDur(v.duration)+'</span></div>'+
+      '<div class="meta"><div class="who">@'+esc(author.unique_id||author.nickname||"unknown")+'</div><div class="title">'+esc(v.title||"শিরোনাম নেই")+'</div></div>'+
+      '<div class="stats"><span>▶ '+fmtNum(v.play_count)+'</span><span>♥ '+fmtNum(v.digg_count)+'</span></div>';
+    el.onclick=function(){ openSheet(v); };
+    return el;
+  }
+
+  // ---------- ডাউনলোড শিট ----------
+  function openSheet(v){
+    cur = v;
+    var id = v.video_id||v.id||Date.now();
+    var opts = [];
+    if(v.music) opts.push({key:"mp3", group:"Music", name:"Classic MP3", url:abs(v.music), size:0, file:"tiktok_"+id+".mp3"});
+    if(v.play)  opts.push({key:"sd", group:"Video", name:"MP4", url:abs(v.play), size:v.size, file:"tiktok_"+id+".mp4"});
+    if(v.hdplay && v.hdplay!==v.play) opts.push({key:"hd", group:"Video", name:"MP4 HD", url:abs(v.hdplay), size:v.hd_size, file:"tiktok_"+id+"_hd.mp4"});
+    if(!opts.length){ setStatus("এই ভিডিওর ডাউনলোড লিংক পাওয়া যায়নি","err"); return; }
+
+    sel = opts.filter(function(o){return o.key==="sd"})[0] || opts[0];
+
+    var box=$("opts"); box.innerHTML="";
+    var last="";
+    opts.forEach(function(o){
+      if(o.group!==last){ var h=document.createElement("h3"); h.textContent=o.group; box.appendChild(h); last=o.group; }
+      var b=document.createElement("button");
+      b.className="opt"; b.setAttribute("role","radio"); b.setAttribute("aria-checked", o===sel);
+      b.innerHTML=(o.group==="Music"?ICON_MUSIC:ICON_VIDEO)+'<span class="name">'+o.name+'</span><span class="size">'+fmtSize(o.size)+'</span><span class="radio"></span>';
+      b.onclick=function(){
+        sel=o;
+        Array.prototype.forEach.call(box.querySelectorAll(".opt"),function(x){x.setAttribute("aria-checked","false")});
+        b.setAttribute("aria-checked","true");
+      };
+      o.sizeEl=b.querySelector(".size");
+      box.appendChild(b);
+      // MP3-এর সাইজ API দেয় না, তাই চেষ্টা করে দেখি
+      if(o.key==="mp3"){
+        fetch(o.url,{method:"HEAD"}).then(function(r){
+          var n=r.headers.get("content-length"); if(n) o.sizeEl.textContent=fmtSize(n);
+        }).catch(function(){});
+      }
+    });
+
+    var pv=$("pv");
+    pv.poster=abs(v.cover||v.origin_cover);
+    pv.src=abs(v.play||v.hdplay);
+    var p=pv.play(); if(p&&p.catch) p.catch(function(){});
+    $("sheet").hidden=false;
+    document.body.style.overflow="hidden";
+  }
+
+  function closeSheet(){
+    var pv=$("pv"); pv.pause(); pv.removeAttribute("src"); pv.load();
+    $("sheet").hidden=true; document.body.style.overflow=""; cur=null; sel=null;
+  }
+  window.__back=function(){ if(!$("sheet").hidden){ closeSheet(); return true; } return false; };
+  $("x").onclick=closeSheet;
+  $("pv").onclick=function(){ var pv=$("pv"); if(pv.paused) pv.play(); else pv.pause(); };
+  $("dl").onclick=function(){
+    if(!sel) return;
+    download(sel.url, sel.file, $("dl"));
+  };
+
+  async function download(url,name,btn){
+    if(window.AndroidApp){
+      window.AndroidApp.download(url,name);
+      closeSheet();
+      return;
+    }
+    var old=btn.textContent; btn.disabled=true; btn.textContent="…";
+    try{
+      var res = await fetch(url);
+      if(!res.ok) throw new Error("fetch failed");
+      var blob = await res.blob();
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      closeSheet(); setStatus("ডাউনলোড শুরু হয়েছে","ok");
+    }catch(e){
+      window.open(url,"_blank","noopener");
+      closeSheet(); setStatus("নতুন ট্যাবে খুলেছে — সেখান থেকে সেভ করুন","");
+    }finally{
+      btn.disabled=false; btn.textContent=old;
+    }
+  }
+
+  // ---------- সার্চ ----------
+  async function search(reset){
+    if(state.busy) return;
+    var q = $("q").value.trim();
+    if(reset){
+      if(!q){ setStatus("সার্চের কীওয়ার্ড লিখুন","err"); return; }
+      state.q=q; state.cursor=0; grid.innerHTML=""; moreBtn.hidden=true;
+    }
+    state.busy=true; goBtn.disabled=true; moreBtn.disabled=true;
+    setStatus("খোঁজা হচ্ছে…");
+    try{
+      var d = await api("/api/feed/search",{keywords:state.q,count:12,cursor:state.cursor,hd:1});
+      var list = d.videos||[];
+      list.forEach(function(v){grid.appendChild(card(v))});
+      state.cursor = d.cursor||0;
+      moreBtn.hidden = !d.hasMore;
+      setStatus(list.length||grid.children.length ? "" : "কোনো ভিডিও পাওয়া যায়নি");
+    }catch(e){
+      var m = String(e.message||e);
+      setStatus(/limit/i.test(m) ? "অনুরোধ খুব দ্রুত হয়ে গেছে, ১-২ সেকেন্ড পরে আবার চেষ্টা করুন" : "সমস্যা: "+m,"err");
+    }finally{
+      state.busy=false; goBtn.disabled=false; moreBtn.disabled=false;
+    }
+  }
+
+  async function fromLink(){
+    var u=$("url").value.trim();
+    if(!/^https?:\/\//i.test(u)){ setStatus("সঠিক ভিডিও লিংক দিন","err"); return; }
+    linkBtn.disabled=true; grid.innerHTML=""; setStatus("আনা হচ্ছে…");
+    try{
+      var d = await api("/api/",{url:u,hd:1});
+      d.video_id = d.id; d.cover = d.cover||d.origin_cover;
+      grid.appendChild(card(d)); setStatus("");
+      openSheet(d);
+    }catch(e){ setStatus("সমস্যা: "+(e.message||e),"err"); }
+    finally{ linkBtn.disabled=false; }
+  }
+
+  goBtn.onclick=function(){search(true)};
+  moreBtn.onclick=function(){search(false)};
+  linkBtn.onclick=fromLink;
+  $("q").addEventListener("keydown",function(e){ if(e.key==="Enter") search(true); });
+  $("url").addEventListener("keydown",function(e){ if(e.key==="Enter") fromLink(); });
+})();
+</script>
+</body>
+</html>
